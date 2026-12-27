@@ -1,14 +1,14 @@
-# Pulse IR — Universal Remote Control for Android
+# Tebza IR — Universal Remote Control for Android
 
-**[Download the latest Pulse IR APK](https://github.com/tbzmike/PulseIR/releases/latest)** · [Report a device issue](https://github.com/tbzmike/PulseIR/issues)
+**[Download the latest Tebza IR APK](https://github.com/tbzmike/PulseIR/releases/latest)** · [Report a device issue](https://github.com/tbzmike/PulseIR/issues)
 
-Pulse IR (PulseIR) turns a compatible Android phone into a universal infrared remote for TVs, DStv Explora and standard decoders, DVD and Blu-ray players, home theatre systems, air conditioners, fans, cameras, lights and more. It also controls compatible Android TV and Google TV devices over Wi-Fi or Bluetooth.
+Tebza IR (formerly Pulse IR) turns a compatible Android phone into a universal infrared remote for TVs, DStv Explora and standard decoders, DVD and Blu-ray players, home theatre systems, air conditioners, fans, cameras, lights and more. It also controls compatible Android TV and Google TV devices over Wi-Fi or Bluetooth.
 
 ## Install on Android
 
 1. Open [the latest release](https://github.com/tbzmike/PulseIR/releases/latest). Under **Assets**, tap the file ending in **.apk**.
 2. Open the downloaded APK and follow the Android installation prompts. Android 8 or later is required.
-3. Launch **Pulse IR** and tap **Find**. For future updates, open **More → Updates**.
+3. Launch **Tebza IR** and tap **Find**. For future updates, open **More → Updates**.
 
 ## Set up your remote
 
@@ -27,12 +27,12 @@ Infrared control requires a built-in IR transmitter. The IR catalogue works offl
 ## Everyday controls
 
 - Name and save remotes by room, then swipe to switch devices.
-- Pin shortcuts and add home-screen widgets for saved IR remotes.
+- Pin shortcuts and add home-screen widgets for saved IR remotes. EdgeSwitch 1.0.90 or later can search individual saved IR and Android TV remotes by name and open them directly.
 - Use the keyboard and trackpad on compatible TVs.
 - Import supported Flipper infrared files and create multi-device scenes.
 
-Version 1.2.4 includes 17,301 remote profiles and 724,055 button entries. Some models share signals and some profiles are partial. Compatibility depends on the hardware.
+The version 1.2.4 catalogue includes 17,301 remote profiles and 724,055 button entries. Some models share signals and some profiles are partial. Compatibility depends on the hardware.
 
-This repository distributes signed Android releases. GitHub’s automatic source archives contain public listing files only. To install Pulse IR, choose the APK.
+This repository distributes signed Android releases. GitHub’s automatic source archives contain public listing files only. To install Tebza IR, choose the APK.
 
-Pulse IR is an independent app by [tbzmike](https://github.com/tbzmike). Product names identify compatible devices and do not imply endorsement.
+Tebza IR is an independent app by [tbzmike](https://github.com/tbzmike). Product names identify compatible devices and do not imply endorsement.
