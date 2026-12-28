@@ -29,9 +29,9 @@ def tap_text(needle,exact=True):
   root=xml()
   for n in root.iter('node'):
    values=[n.attrib.get('text',''),n.attrib.get('content-desc','')]
-   if any(v==needle if exact else needle.lower() in v.lower() for v in values):
+   if any(v==needle if exact else needle.lower() in v.lower() for v in values) and n.attrib.get('clickable')=='true':
     tap_node(n); time.sleep(1); return
-  time.sleep(1)
+  shell('input','swipe','500','1800','500','700','300');time.sleep(1)
  print(ET.tostring(root,encoding='unicode'))
  raise AssertionError('Not tappable: '+needle)
 def search(value):
@@ -50,6 +50,7 @@ wait_text('HLF-20R')
 tap_text('Save')
 wait_text('Save remote')
 tap_text('Save remote')
+route('feature/Saved')
 wait_text('Logik Air conditioners')
 print('Baseline signed 1.2.10 saved remote successfully')
 print(adb('install','-r','candidate.apk').strip())
@@ -57,12 +58,8 @@ assert 'versionCode=15 ' in shell('dumpsys','package',pkg)
 time.sleep(3)
 print(shell('am','start','-W','-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER','-n',pkg+'/.Main'))
 time.sleep(4)
-try:
- wait_text('Logik Air conditioners',3)
-except AssertionError:
- print(shell('logcat','-d','-s','AndroidRuntime','chromium'))
- route('feature/Saved')
- wait_text('Logik Air conditioners')
+route('feature/Saved')
+wait_text('Logik Air conditioners')
 print('PASS: exact original-signed in-place upgrade preserved saved remote')
 route('feature/Category6')
 wait_text('Choose a brand')
