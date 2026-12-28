@@ -29,7 +29,7 @@ def tap_text(needle,exact=True):
   root=xml()
   for n in root.iter('node'):
    values=[n.attrib.get('text',''),n.attrib.get('content-desc','')]
-   if any(v==needle if exact else needle.lower() in v.lower() for v in values) and n.attrib.get('clickable')=='true':
+   if any(v==needle if exact else needle.lower() in v.lower() for v in values) and n.attrib.get('clickable')=='true' and n.attrib.get('class')!='android.widget.EditText':
     print('Click',needle,n.attrib['bounds'],n.attrib.get('class'), n.attrib.get('text'));tap_node(n); time.sleep(2); return
   shell('input','swipe','500','1800','500','700','300');time.sleep(1)
  print(ET.tostring(root,encoding='unicode'))
