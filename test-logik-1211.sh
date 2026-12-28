@@ -30,7 +30,7 @@ def tap_text(needle,exact=True):
   for n in root.iter('node'):
    values=[n.attrib.get('text',''),n.attrib.get('content-desc','')]
    if any(v==needle if exact else needle.lower() in v.lower() for v in values) and n.attrib.get('clickable')=='true':
-    tap_node(n); time.sleep(1); return
+    print('Click',needle,n.attrib['bounds'],n.attrib.get('class'), n.attrib.get('text'));tap_node(n); time.sleep(2); return
   shell('input','swipe','500','1800','500','700','300');time.sleep(1)
  print(ET.tostring(root,encoding='unicode'))
  raise AssertionError('Not tappable: '+needle)
@@ -44,12 +44,16 @@ def route(target):
  shell('am','force-stop',pkg)
  shell('am','start','-W','-a','android.intent.action.VIEW','-d','pulseir://'+target,'-n',pkg+'/.Routes')
  time.sleep(3)
+shell('wm','size','1080x2400');shell('wm','density','420')
 print(adb('install','-g','baseline.apk').strip())
 route('profile/103')
 wait_text('HLF-20R')
 tap_text('Save')
 wait_text('Save remote')
+print('Before save UI:', [(n.attrib.get('text'),n.attrib.get('bounds'),n.attrib.get('clickable')) for n in xml().iter('node') if n.attrib.get('text')])
 tap_text('Save remote')
+print('After save UI:', [(n.attrib.get('text'),n.attrib.get('bounds'),n.attrib.get('clickable')) for n in xml().iter('node') if n.attrib.get('text')])
+time.sleep(3)
 route('feature/Saved')
 wait_text('Logik Air conditioners')
 print('Baseline signed 1.2.10 saved remote successfully')
