@@ -40,7 +40,8 @@ A="$ANDROID_HOME/platforms/android-36/android.jar"
 mkdir -p probe/classes probe/dex
 javac -source 8 -target 8 -cp "$A" -d probe/classes NetProbe.java
 "$B/d8" --min-api 26 --lib "$A" --output probe/dex $(find probe/classes -name '*.class')
-"$B/aapt" package -f -M NetProbeManifest.xml -I "$A" -F probe/unsigned.apk
+cp NetProbeManifest.xml probe/AndroidManifest.xml
+"$B/aapt" package -f -M probe/AndroidManifest.xml -I "$A" -F probe/unsigned.apk
 (cd probe/dex && zip -q ../unsigned.apk classes.dex)
 "$B/zipalign" -f 4 probe/unsigned.apk probe/aligned.apk
 keytool -genkeypair -keystore probe/test.jks -storepass android -keypass android -alias test -keyalg RSA -keysize 2048 -validity 3 -dname 'CN=Temporary Network Probe'
