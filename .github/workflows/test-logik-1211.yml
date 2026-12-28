@@ -34,9 +34,9 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
-          target: google_apis
+          target: default
           arch: x86_64
-          profile: pixel_6
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          profile: pixel_2
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -cores 4 -memory 3072
           disable-animations: true
-          script: bash test-logik-1211.sh
+          script: adb shell settings put global hide_error_dialogs 1 && adb shell input keyevent 82 && sleep 8 && bash test-logik-1211.sh
