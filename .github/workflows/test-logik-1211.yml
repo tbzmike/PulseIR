@@ -1,0 +1,42 @@
+name: Android verify signed IR 1.2.11
+on:
+  push:
+    branches: [test/tebza-ir-logik-1211]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Verify privately staged APK and baseline
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euxo pipefail
+          curl -fL --retry 3 https://github.com/tbzmike/PulseIR/releases/download/v1.2.10/TebzaIR-1.2.10.apk -o baseline.apk
+          asset=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '[.[] | select(.draft and (.tag_name=="v1.2.11" or (.name|contains("1.2.11")))) | .assets[] | select(.name=="TebzaIR-1.2.11.apk")] | .[0].id')
+          test "$asset" != null
+          gh api -H 'Accept: application/octet-stream' "repos/$GITHUB_REPOSITORY/releases/assets/$asset" >candidate.apk
+          echo '0d9809ac203b7ce26797910c36be21a9b364ac55282a58af9795dc9da9cce1c8  baseline.apk' | sha256sum -c -
+          echo '88bf7d6febea0b094f9abc159bb0a4220421548f8955a541b68e903b555632d8  candidate.apk' | sha256sum -c -
+          bt=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$bt" verify --print-certs baseline.apk | grep '7b05bf34b5ca78c479e895d0f4d1c4bf8e496c7863f240df6e72ebcd99e9844f'
+          "$bt" verify --print-certs candidate.apk | grep '7b05bf34b5ca78c479e895d0f4d1c4bf8e496c7863f240df6e72ebcd99e9844f'
+      - name: Android signed upgrade, Logik and Lily UI routes
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: bash test-logik-1211.sh
