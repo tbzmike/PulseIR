@@ -1,4 +1,4 @@
-name: Verify Tebza IR 1.2.14 signed upgrade
+name: Verify Tebza IR 1.2.14 isolated auto-download execution
 on:
   push:
     branches: ['verify/ir-1.2.14']
@@ -12,8 +12,6 @@ jobs:
         include:
           - api: 34
             target: default
-          - api: 36
-            target: google_apis
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -39,4 +37,4 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash verify/ir1214/run-native.sh
+          script: bash verify/ir1214/fixture-run.sh

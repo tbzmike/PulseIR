@@ -164,6 +164,17 @@ public final class Verify extends Instrumentation {
   }
   else has("This file is not newer than the installed app.",true,true);
  }
+ void fixtureInstall()throws Exception{
+  launch("feature/Updates");has("Verified Tebza IR 1.2.14",true,true);
+  button("Install update",false,true);
+  // Confirm native PackageInstaller (or OS permission) is in control, not an auto install.
+  SystemClock.sleep(1000);
+  String activity=sh("dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | head -4").toLowerCase(Locale.ROOT);
+  System.out.println("Fixture native install confirmation: "+activity);
+  need(activity.contains("packageinstaller")||activity.contains("permissioncontroller")||activity.contains("settings"),"No native installer confirmation");
+  need(sh("dumpsys package "+P).contains("versionName=1.2.13"),"Unexpected automatic install");
+  sh("input keyevent 4");
+ }
  void updater()throws Exception{
   launch("feature/Updates");has("1.2.14",true,false);has("Automatic update alerts",true,true);
   has("Automatic downloads: On (unmetered only)",false,true);job();
@@ -196,7 +207,7 @@ public final class Verify extends Instrumentation {
    ui.setServiceInfo(info);Matcher dm=Pattern.compile("(\\d+)x(\\d+)").matcher(sh("wm size"));while(dm.find()){width=Integer.parseInt(dm.group(1));height=Integer.parseInt(dm.group(2));}
    if("baseline".equals(phase))baseline();else if("candidate".equals(phase))candidate();
    else if("import_old".equals(phase))importCheck(true);else if("import_current".equals(phase))importCheck(false);
-   else if("updater".equals(phase))updater();else throw new AssertionError("phase");
+   else if("updater".equals(phase))updater();else if("fixture_install".equals(phase))fixtureInstall();else throw new AssertionError("phase");
    out.putString("stream","\nPASSED "+phase+" real Android UI, shortcut IDs and job checks\n");finish(Activity.RESULT_OK,out);
   }catch(Throwable e){
    e.printStackTrace();try{show(all());System.out.println(sh("logcat -d -t 200 | grep -E 'AndroidRuntime|chromium.*CONSOLE|FATAL EXCEPTION' | tail -20"));}catch(Throwable ignored){}
