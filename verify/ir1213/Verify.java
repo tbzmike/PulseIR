@@ -14,7 +14,7 @@ import java.io.*;
 
 public final class Verify extends Instrumentation {
  static final String P="za.co.tbzmike.pulseir";
- String phase;UiAutomation ui;
+ String phase;UiAutomation ui;int width=720,height=1600;
  public void onCreate(Bundle b){super.onCreate(b);phase=b.getString("phase","");start();}
  String sh(String cmd)throws Exception{
   try(ParcelFileDescriptor fd=ui.executeShellCommand(cmd);InputStream in=new ParcelFileDescriptor.AutoCloseInputStream(fd);ByteArrayOutputStream out=new ByteArrayOutputStream()){
@@ -38,11 +38,12 @@ public final class Verify extends Instrumentation {
  static String s(CharSequence c){return c==null?"":c.toString();}
  boolean match(AccessibilityNodeInfo n,String text,String kind,boolean partial){
   if(kind!=null&&!s(n.getClassName()).contains(kind))return false;
-  String a=s(n.getText()),b=s(n.getContentDescription());
-  return n.isVisibleToUser()&&(partial?a.contains(text)||b.contains(text):a.equals(text)||b.equals(text));
+  String a=s(n.getText()),b=s(n.getContentDescription()),h=s(n.getHintText());
+  Rect r=new Rect();n.getBoundsInScreen(r);boolean visible=n.isVisibleToUser()&&!r.isEmpty()&&r.centerX()>=0&&r.centerX()<width&&r.centerY()>20&&r.centerY()<height-35;
+  return visible&&(partial?a.contains(text)||b.contains(text)||h.contains(text):a.equals(text)||b.equals(text)||h.equals(text));
  }
  void show(List<AccessibilityNodeInfo> ns){
-  StringBuilder b=new StringBuilder();for(AccessibilityNodeInfo n:ns){String t=s(n.getText()),d=s(n.getContentDescription());if(!t.isEmpty()||!d.isEmpty())b.append(n.getClassName()).append(" ").append(t).append(" ").append(d).append("\n");}
+  StringBuilder b=new StringBuilder();for(AccessibilityNodeInfo n:ns){String t=s(n.getText()),d=s(n.getContentDescription()),h=s(n.getHintText());if(!t.isEmpty()||!d.isEmpty()||!h.isEmpty()||n.isEditable())b.append(n.getClassName()).append(" ").append(t).append(" ").append(d).append(" hint=").append(h).append(" editable=").append(n.isEditable()).append("\n");}
   System.out.println("UI tree "+b);
  }
  void swipe(boolean down)throws Exception{
@@ -68,7 +69,20 @@ public final class Verify extends Instrumentation {
  void button(String t,boolean partial,boolean scroll)throws Exception{tap(find(t,"Button",partial,scroll));}
  void has(String t,boolean partial,boolean scroll)throws Exception{find(t,null,partial,scroll);}
  void text(String label,String value)throws Exception{
-  AccessibilityNodeInfo n=find(label,"EditText",true,true);tap(n);
+  AccessibilityNodeInfo n=null;int fieldIndex=label.startsWith("Find ")?0:1;
+  // Empty WebView form controls may expose only their hint or editable role.
+  for(int i=0;i<10&&n==null;i++){
+   List<AccessibilityNodeInfo> fields=new ArrayList<>();
+   for(AccessibilityNodeInfo node:all()){
+    if(node.isVisibleToUser()&&(node.isEditable()||s(node.getClassName()).contains("EditText"))){
+     fields.add(node);
+     if(match(node,label,null,true))n=node;
+    }
+   }
+   if(n==null&&fields.size()>fieldIndex)n=fields.get(fieldIndex);
+   if(n==null)SystemClock.sleep(400);
+  }
+  need(n!=null,"No editable field for "+label);tap(n);
   // Use actual text entry instead of a storage injection.
   sh("input text "+value);
   SystemClock.sleep(400);
@@ -100,6 +114,7 @@ public final class Verify extends Instrumentation {
   launch("open/"+rid);has("Save another device with these codes",true,false);
   button("Customize buttons",false,false);has("Quick buttons",true,false);
   text("Find original button or label","Power");
+  has("Original: Power",true,false);
   text("Label for Power","TestPower");
   // Dismiss only a visible on-screen input method.
   if(sh("dumpsys input_method").matches("(?s).*(mInputShown=true|mIsInputViewShown=true).*"))sh("input keyevent 4");
@@ -121,7 +136,7 @@ public final class Verify extends Instrumentation {
   try{
    ui=getUiAutomation();AccessibilityServiceInfo info=ui.getServiceInfo();
    info.flags|=AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS|AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS;
-   ui.setServiceInfo(info);
+   ui.setServiceInfo(info);Matcher dm=Pattern.compile("(\\d+)x(\\d+)").matcher(sh("wm size"));while(dm.find()){width=Integer.parseInt(dm.group(1));height=Integer.parseInt(dm.group(2));}
    if("baseline".equals(phase))baseline();else if("candidate".equals(phase))candidate();else throw new AssertionError("phase");
    out.putString("stream","\nPASSED "+phase+" real Android UI, shortcut IDs and job checks\n");finish(Activity.RESULT_OK,out);
   }catch(Throwable e){

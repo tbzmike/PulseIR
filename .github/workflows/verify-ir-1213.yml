@@ -32,7 +32,7 @@ jobs:
           api-level: ${{ matrix.api }}
           target: default
           arch: x86_64
-          profile: pixel_6
+          profile: pixel_2
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot -no-snapshot-save -cores 2 -memory 2048
           script: bash verify/ir1213/run-native.sh
