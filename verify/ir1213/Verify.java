@@ -59,18 +59,18 @@ public final class Verify extends Instrumentation {
   show(ns);System.out.println("top "+sh("dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | tail -3"));throw new AssertionError("Missing "+kind+" "+text);
  }
  void tap(AccessibilityNodeInfo n)throws Exception{
-  if(!n.performAction(AccessibilityNodeInfo.ACTION_CLICK)){
-   Rect r=new Rect();n.getBoundsInScreen(r);sh("input tap "+r.centerX()+" "+r.centerY());
-  }
-  SystemClock.sleep(350);
+  Rect r=new Rect();n.getBoundsInScreen(r);
+  need(!r.isEmpty(),"Empty target bounds "+s(n.getText()));
+  System.out.println("Tap "+s(n.getText())+" / "+s(n.getContentDescription())+" "+r);
+  sh("input tap "+r.centerX()+" "+r.centerY());
+  SystemClock.sleep(750);
  }
  void button(String t,boolean partial,boolean scroll)throws Exception{tap(find(t,"Button",partial,scroll));}
  void has(String t,boolean partial,boolean scroll)throws Exception{find(t,null,partial,scroll);}
  void text(String label,String value)throws Exception{
   AccessibilityNodeInfo n=find(label,"EditText",true,true);tap(n);
   // Use actual text entry instead of a storage injection.
-  Bundle b=new Bundle();b.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE,value);
-  if(!n.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT,b))sh("input text "+value);
+  sh("input text "+value);
   SystemClock.sleep(400);
  }
  Set<String> shortcuts()throws Exception{

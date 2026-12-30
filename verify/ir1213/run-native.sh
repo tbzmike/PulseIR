@@ -14,6 +14,7 @@ cp "$V/verify-manifest.xml" /tmp/irverify/AndroidManifest.xml
 "$B/zipalign" -f 4 /tmp/irverify/base.apk /tmp/irverify/aligned.apk
 keytool -genkeypair -keyalg RSA -keysize 2048 -storetype PKCS12 -keystore /tmp/irverify/key.p12 -alias ci -storepass android -keypass android -dname 'CN=Ephemeral CI test' -validity 1
 "$B/apksigner" sign --ks /tmp/irverify/key.p12 --ks-pass pass:android --out /tmp/irverify/test.apk /tmp/irverify/aligned.apk
+sleep 15
 adb install -g /tmp/irverify/test.apk
 adb install -g baseline.apk
 adb shell pm grant za.co.tbzmike.pulseir android.permission.POST_NOTIFICATIONS
