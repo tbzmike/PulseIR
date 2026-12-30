@@ -147,7 +147,12 @@ public final class Verify extends Instrumentation {
   need(!find("Send selected command","Button",false,true).isEnabled(),"No emitter but send enabled");
  }
  void importCheck(boolean older)throws Exception{
-  launch("feature/Updates");button("Choose a downloaded APK",false,true);
+  if(older)launch("feature/Updates");
+  else{
+   sh("am force-stop "+P);launch("feature/Updates");
+   has("1.2.14",true,false);
+  }
+  button("Choose a downloaded APK",false,true);
   // System DocumentsUI should show the test APK placed in Downloads; select the real file, never inject app data.
   try{tap(find("TebzaIR-1.2.14.apk",null,true,false));}
   catch(AssertionError missing){
@@ -163,6 +168,15 @@ public final class Verify extends Instrumentation {
    sh("input keyevent 4");
   }
   else has("This file is not newer than the installed app.",true,true);
+ }
+ void guideRoute()throws Exception{
+  sh("am force-stop "+P);launch("feature/Category0");text("Find","Samsung");
+  if(sh("dumpsys input_method").matches("(?s).*(mInputShown=true|mIsInputViewShown=true).*"))sh("input keyevent 4");
+  button("Samsung",true,true);button("Guided match",true,true);has("Guided match",true,false);
+  // Deliver the real notification action to the already running Main activity.
+  System.out.println(sh("am start -W -a android.intent.action.VIEW -n "+P+"/.Main --es open update-alert --activity-clear-top --activity-single-top"));
+  SystemClock.sleep(1000);
+  has("Automatic update alerts",true,true);has("1.2.14",true,true);
  }
  void fixtureInstall()throws Exception{
   launch("feature/Updates");has("Verified Tebza IR 1.2.14",true,true);
@@ -207,7 +221,7 @@ public final class Verify extends Instrumentation {
    ui.setServiceInfo(info);Matcher dm=Pattern.compile("(\\d+)x(\\d+)").matcher(sh("wm size"));while(dm.find()){width=Integer.parseInt(dm.group(1));height=Integer.parseInt(dm.group(2));}
    if("baseline".equals(phase))baseline();else if("candidate".equals(phase))candidate();
    else if("import_old".equals(phase))importCheck(true);else if("import_current".equals(phase))importCheck(false);
-   else if("updater".equals(phase))updater();else if("fixture_install".equals(phase))fixtureInstall();else throw new AssertionError("phase");
+   else if("updater".equals(phase))updater();else if("fixture_install".equals(phase))fixtureInstall();else if("guide_route".equals(phase))guideRoute();else throw new AssertionError("phase");
    out.putString("stream","\nPASSED "+phase+" real Android UI, shortcut IDs and job checks\n");finish(Activity.RESULT_OK,out);
   }catch(Throwable e){
    e.printStackTrace();try{show(all());System.out.println(sh("logcat -d -t 200 | grep -E 'AndroidRuntime|chromium.*CONSOLE|FATAL EXCEPTION' | tail -20"));}catch(Throwable ignored){}
