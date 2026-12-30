@@ -1,0 +1,68 @@
+name: Publish verified Tebza IR 1.2.14 APK
+on:
+  push:
+    branches: ['publish/ir-1.2.14']
+permissions:
+  contents: write
+concurrency:
+  group: publish-tebza-ir-1214
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: tbzmike/PulseIR
+    steps:
+      - uses: actions/checkout@v4
+      - name: Confirm expected stable release and exact target
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/tbzmike/PulseIR/releases/latest --jq .tag_name)" = v1.2.12
+          test "$(gh api repos/tbzmike/PulseIR/git/ref/heads/main --jq .object.sha)" = 7896307f663c452a914c1364b77817e839f2475b
+          if gh release view v1.2.14 >/dev/null 2>&1; then echo 'Refusing to overwrite an existing release'; exit 1; fi
+      - name: Reconstruct and verify exact privately delivered APK
+        run: |
+          set -euo pipefail
+          python3 verify/ir1214/rebuild.py
+          mv candidate.apk TebzaIR-1.2.14.apk
+          echo '513d2d7734b968500fe73385e452c7465eb9270baa5c24b5673be312f6ed4775  TebzaIR-1.2.14.apk' | sha256sum -c -
+          test "$(stat -c%s TebzaIR-1.2.14.apk)" = 20554799
+          BT="$(dirname "$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)")"
+          "$BT/apksigner" verify --print-certs TebzaIR-1.2.14.apk | grep 'SHA-256 digest: 7b05bf34b5ca78c479e895d0f4d1c4bf8e496c7863f240df6e72ebcd99e9844f'
+          "$BT/aapt" dump badging TebzaIR-1.2.14.apk | grep "package: name='za.co.tbzmike.pulseir' versionCode='18' versionName='1.2.14'"
+      - name: Draft, upload and validate sole APK
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/tbzmike/PulseIR/releases/latest --jq .tag_name)" = v1.2.12
+          gh release create v1.2.14 TebzaIR-1.2.14.apk --draft --target 7896307f663c452a914c1364b77817e839f2475b --title "Tebza IR 1.2.14" --notes-file verify/ir1214/release-notes.md
+          gh api repos/tbzmike/PulseIR/releases/tags/v1.2.14 > draft.json
+          python3 - <<'PY'
+          import json
+          d=json.load(open('draft.json')); assert d['draft'] and not d['prerelease']; assert len(d['assets'])==1
+          a=d['assets'][0]; assert a['name']=='TebzaIR-1.2.14.apk' and a['size']==20554799
+          if a.get('digest'): assert a['digest']=='sha256:513d2d7734b968500fe73385e452c7465eb9270baa5c24b5673be312f6ed4775'
+          PY
+          mkdir -p /tmp/ir-release-verify
+          gh release download v1.2.14 --pattern TebzaIR-1.2.14.apk --dir /tmp/ir-release-verify
+          cmp TebzaIR-1.2.14.apk /tmp/ir-release-verify/TebzaIR-1.2.14.apk
+      - name: Publish stable latest and verify official release
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/tbzmike/PulseIR/releases/latest --jq .tag_name)" = v1.2.12
+          gh release edit v1.2.14 --draft=false --latest
+          for i in $(seq 1 12); do
+            if gh api repos/tbzmike/PulseIR/releases/latest > latest.json && test "$(jq -r .tag_name latest.json)" = v1.2.14; then break; fi
+            sleep 5
+          done
+          python3 - <<'PY'
+          import json
+          d=json.load(open('latest.json')); assert d['tag_name']=='v1.2.14' and not d['draft'] and not d['prerelease']; assert len(d['assets'])==1
+          a=d['assets'][0]; assert a['name']=='TebzaIR-1.2.14.apk' and a['size']==20554799 and a['digest']=='sha256:513d2d7734b968500fe73385e452c7465eb9270baa5c24b5673be312f6ed4775'
+          assert a['browser_download_url']=='https://github.com/tbzmike/PulseIR/releases/download/v1.2.14/TebzaIR-1.2.14.apk'
+          print('Latest metadata exact',a['browser_download_url'],a['digest'])
+          PY
+          curl -fLsS --retry 5 --retry-delay 3 https://github.com/tbzmike/PulseIR/releases/download/v1.2.14/TebzaIR-1.2.14.apk -o /tmp/ir-release-verify/public.apk
+          cmp TebzaIR-1.2.14.apk /tmp/ir-release-verify/public.apk
+          echo 'PASS anonymous public APK byte-identical to owner-delivered signed APK'
